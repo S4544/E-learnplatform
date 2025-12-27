@@ -1,0 +1,813 @@
+swapnil kharabe 
+roll no 2406106
+computer  deprt 
+h1 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoursePortal - Online Learning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the responsive video player aspect ratio */
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%; /* 16:9 Aspect Ratio */
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50 font-sans">
+    <div id="status-message" class="fixed top-20 right-4 p-4 rounded-lg shadow-xl z-50 transition-transform duration-300 transform hidden"></div>
+
+    <div class="bg-indigo-700 text-white text-center py-2 text-sm font-medium">
+        🎉 Welcome to the Online Course Portal – Learn new skills anytime, anywhere!
+    </div>
+
+    <header class="bg-white shadow sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-indigo-600">CoursePortal</h1>
+            
+            <nav class="flex items-center space-x-6">
+                <button onclick="setRoute('home')" class="flex items-center text-gray-700 hover:text-indigo-600 transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-5 h-5 mr-1"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home
+                </button>
+                <button onclick="setRoute('courses')" class="flex items-center text-gray-700 hover:text-indigo-600 transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-5 h-5 mr-1"><path d="M4 19.5V15a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.5"/><path d="M4 13V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><line x1="2" x2="22" y1="19" y2="19"/></svg>Courses
+                </button>
+                <button onclick="setRoute('instructors')" class="flex items-center text-gray-700 hover:text-indigo-600 transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-5 h-5 mr-1"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Instructors
+                </button>
+                <span id="dashboard-nav-link">
+                    </span>
+            </nav>
+
+            <div id="auth-buttons">
+                </div>
+        </div>
+    </header>
+
+    <main id="app-main-content" class="max-w-7xl mx-auto px-4 py-12">
+        </main>
+
+    <footer class="bg-gray-800 text-white mt-20">
+        <div class="max-w-7xl mx-auto px-4 py-8 text-center text-sm border-t border-gray-700">
+            <p>&copy; <span id="current-year"></span> CoursePortal. All rights reserved. | Built with Vanilla JS and Tailwind CSS.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Set current year in footer
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // --- 1. Global State Management ---
+        let appState = {
+            route: 'home', selectedCourse: null, currentVideoId: null, isLoggedIn: false,
+            mockUserEmail: '', 
+            // User-specific data is now nested
+            enrollment: {}, 
+            completedVideos: {}, 
+            quizScore: {},
+            // General app data
+            authError: null, displayName: 'Student Name', isQuizActive: false,
+            userAccounts: {}, // All registered user credentials
+            allUserData: {},   // All progress data for all users, keyed by email
+            isSigningUp: false, 
+        };
+
+        // --- 2. Data ---
+        const courses = [
+            {
+                title: 'Web Development', category: 'Technology', lessons: 6, price: 499,
+                desc: 'Build modern, responsive web apps using the MERN stack (React, Node.js, MongoDB).',
+                longDesc: 'Master modern frontend and backend development. This course takes you from HTML/CSS basics through JavaScript, React, Node.js, and MongoDB.',
+                img: 'https://placehold.co/800x400/3b82f6/ffffff?text=Web+Development', instructorName: 'Divya Sharma',
+                tutorialVideos: [
+                    { title: '1. Course Overview and Setup', youtubeId: '0WSbMepZifQ' }, { title: '2. Introduction to HTML & CSS', youtubeId: 'salY_Sm6mv4' },
+                    { title: '3. JavaScript Fundamentals: Variables and Loops', youtubeId: 'U87UmD-5h4o' }, { title: '4. Building Components with Modern React', youtubeId: 'mECV6nGOqNo' },
+                    { title: '5. Creating a REST API with Node.js & Express', youtubeId: '-MTSQjw5DrM' }, { title: '6. Database Integration (MongoDB setup)', youtubeId: '30p9QfybWZg' },
+                ],
+                quiz: [
+                    { question: "Which technology is primarily used for defining web page structure?", options: ["CSS", "React", "HTML", "Node.js"], answer: "HTML" },
+                    { question: "What is the primary role of Node.js in a MERN stack application?", options: ["Styling the interface", "Managing the database", "Running the client-side UI", "Serving as the backend runtime environment"], answer: "Serving as the backend runtime environment" },
+                    { question: "JSX is a syntax extension used by which library/framework?", options: ["Angular", "Python", "React", "Express"], answer: "React" },
+                    { question: "What are the two most common JavaScript loops?", options: ["if/else and switch", "for and while", "try/catch and throw", "import and export"], answer: "for and while" },
+                    { question: "Which method is used to define API endpoints in Express?", options: ["app.start()", "app.connect()", "app.route()", "app.get() or app.post()"], answer: "app.get() or app.post()" },
+                    { question: "What does CSS stand for?", options: ["Cascading Style Sheets", "Central Style System", "Complex Server Scripts", "Content Source Structure"], answer: "Cascading Style Sheets" },
+                ]
+            },
+            {
+                title: 'Applied Data Science: Python & Machine Learning', category: 'Technology', lessons: 6, price: 599,
+                desc: 'Analyze complex data, build predictive models, and master Python, Pandas, and Scikit-learn.',
+                longDesc: 'Dive into essential topics from statistical analysis and Python programming to advanced machine learning algorithms. Build a strong portfolio with real-world data projects.',
+                img: 'https://placehold.co/800x400/10b981/ffffff?text=Data+Science', instructorName: 'Rohan Verma',
+                tutorialVideos: [
+                    { title: '1. Introduction to Python for Data Science', youtubeId: '-Rf4fZDQ0yw' }, { title: '2. Data Manipulation with Pandas Crash Course', youtubeId: 'mkYBJwX_dMs' },
+                    { title: '3. Data Visualization with Matplotlib & Seaborn', youtubeId: 'UZDP9IPMqcs' }, { title: '4. Introduction to Supervised Machine Learning', youtubeId: '1FZ0A1QCMWc' },
+                    { title: '5. Understanding Classification and Regression Models', youtubeId: 'TJveOYsK6MY' }, { title: '6. Evaluating Model Performance and Metrics', youtubeId: 'FXokoJUhsLQ' },
+                ],
+                quiz: [
+                    { question: "Which Python library is central to data manipulation?", options: ["Requests", "Numpy", "Pandas", "Matplotlib"], answer: "Pandas" },
+                    { question: "Regression models are used to predict what type of output?", options: ["Categorical labels", "Continuous numerical values", "Text sequences", "Image pixels"], answer: "Continuous numerical values" },
+                    { question: "What is the main purpose of Matplotlib and Seaborn?", options: ["Data cleaning", "Model training", "Data visualization", "Database connection"], answer: "Data visualization" },
+                    { question: "Classification models predict which of the following?", options: ["Future trends", "A numerical price", "A discrete label/category", "Data size"], answer: "A discrete label/category" },
+                    { question: "In Python, which structure holds tabular data similar to a spreadsheet?", options: ["List", "Dictionary", "Series", "DataFrame"], answer: "DataFrame" },
+                    { question: "Which metric measures the accuracy of a classification model?", options: ["R-squared", "Mean Squared Error (MSE)", "Precision/Recall", "P-value"], answer: "Precision/Recall" },
+                ]
+            },
+            {
+                title: 'UI/UX Design', category: 'Design', lessons: 6, price: 399,
+                desc: 'Design intuitive, user-centered digital products using Figma and core UX research principles.',
+                longDesc: 'Learn the principles of user experience (UX) research and user interface (UI) design. Work with Figma, create prototypes, and build effective design systems that solve real user problems.',
+                img: 'https://placehold.co/800x400/ec4899/ffffff?text=UI/UX+Design', instructorName: 'Aisha Malik',
+                tutorialVideos: [
+                    { title: '1. Course Intro: The Role of a UX Designer', youtubeId: 'zHAa-m16NGk' }, { title: '2. Core Principles of UI Design (Visual Hierarchy, Color)', youtubeId: '7iY4QFqTlpE' },
+                    { title: '3. Figma Fundamentals: Prototyping and Collaboration', youtubeId: 'v1UKB-0EUhQ' }, { title: '4. Mastering User Research: Interviews and Surveys', youtubeId: 'rHXvBEmLAQ0' },
+                    { title: '5. Creating User Flows and Information Architecture', youtubeId: 'Zt2GmDOEHM0' }, { title: '6. Building and Maintaining Design Systems', youtubeId: 'xEaMQiZLW1Y' },
+                ],
+                quiz: [
+                    { question: "What is the primary goal of UX design?", options: ["Making the product look beautiful", "Improving accessibility for all users", "Making the product easy and enjoyable to use", "Writing code efficiently"], answer: "Making the product easy and enjoyable to use" },
+                    { question: "Which tool is commonly used for collaborative wireframing and prototyping?", options: ["Photoshop", "Illustrator", "Figma", "Excel"], answer: "Figma" },
+                    { question: "What defines the expected sequence of user actions in a product?", options: ["Sitemap", "Information Architecture", "User Flow", "Wireframe"], answer: "User Flow" },
+                    { question: "What is the main goal of user research interviews?", options: ["To confirm design choices", "To understand user motivations and behaviors", "To sell the product to participants", "To set up the database"], answer: "To understand user motivations and behaviors" },
+                    { question: "In visual hierarchy, which element usually draws the eye first?", options: ["Small text", "Light gray color", "High contrast and large elements", "Invisible elements"], answer: "High contrast and large elements" },
+                    { question: "What is a Design System?", options: ["A single color palette", "A collection of reusable components and guidelines", "A software testing methodology", "A type of database"], answer: "A collection of reusable components and guidelines" },
+                ]
+            },
+            {
+                title: 'Business Management', category: 'Business', lessons: 6, price: 449,
+                desc: 'Master strategic planning, financial accounting, and essential operations management.',
+                longDesc: 'Cover strategic planning, financial analysis, operations management, and team leadership. This provides the essential toolkit for effective management in any industry.',
+                img: 'https://placehold.co/800x400/22c55e/ffffff?text=Business+Management', instructorName: 'Vikram Singh',
+                tutorialVideos: [
+                    { title: '1. Course Intro: The Managerial Toolkit', youtubeId: 'PnM_Vw-_I4w' }, { title: '2. Fundamentals of Financial Accounting', youtubeId: 'mEuea9NGiJM' },
+                    { title: '3. Strategic Planning Process: Mission to Execution', youtubeId: 'HQ6348u6o08' }, { title: '4. Core Concepts of Operations Management', youtubeId: 'MgmpaKvXHjg' },
+                    { title: '5. Essential Leadership and Motivation Skills', youtubeId: 'eXDNkwIeOqA' }, { title: '6. Analyzing Organizational Performance', youtubeId: 'wLXuPgbagJY' },
+                ],
+                quiz: [
+                    { question: "What does financial accounting primarily record?", options: ["Future sales projections", "The financial transactions of a business", "Employee vacation time", "Marketing campaign ideas"], answer: "The financial transactions of a business" },
+                    { question: "What is the initial stage of the strategic planning process?", options: ["Hiring new staff", "Setting the budget", "Defining mission and vision statements", "Launching a product"], answer: "Defining mission and vision statements" },
+                    { question: "Operations Management is concerned with transforming what into what?", options: ["Ideas into reports", "Inputs into outputs", "Customers into subscribers", "Leads into sales"], answer: "Inputs into outputs" },
+                    { question: "What is a key quality of effective modern leadership?", options: ["Micromanagement", "Clarity and delegation", "Ignoring team feedback", "Rigid rules"], answer: "Clarity and delegation" },
+                    { question: "What is a common metric used to analyze organizational performance?", options: ["Employee shoe size", "Revenue and profitability", "Number of competitors", "Color of the office walls"], answer: "Revenue and profitability" },
+                    { question: "Which principle in management focuses on achieving goals by organizing and motivating people?", options: ["Planning", "Controlling", "Organizing", "Leading"], answer: "Leading" },
+                ]
+            },
+            {
+                title: 'Digital Marketing', category: 'Business', lessons: 6, price: 349,
+                desc: 'Learn SEO, social media strategy, content creation, and Google Analytics (GA4).',
+                longDesc: 'Develop a comprehensive digital marketing strategy covering SEO, content marketing, social media advertising, email campaigns, and Google Analytics to measure performance and ROI.',
+                img: 'https://placehold.co/800x400/f97316/ffffff?text=Digital+Marketing', instructorName: 'Divya Sharma',
+                tutorialVideos: [
+                    { title: '1. Building a Digital Marketing Funnel', youtubeId: '_2H7OlHkv1w' }, { title: '2. SEO Keyword Research: Step-by-Step Guide', youtubeId: 'VPDe8XL7Mh8' },
+                    { title: '3. Developing a Winning Social Media Strategy', youtubeId: 'E6ZSIZ89Ekg' }, { title: '4. Content Marketing Strategy for Business Growth', youtubeId: '7Lod9Y3oHjg' },
+                    { title: '5. The ULTIMATE Email Marketing Tutorial', youtubeId: 'By7qL9Wk44M' }, { title: '6. Introduction to Google Analytics 4 (GA4)', youtubeId: 'hsIP4iH25Wg' },
+                ],
+                quiz: [
+                    { question: "What are the three main stages of a marketing funnel?", options: ["Search, Buy, Share", "Awareness, Consideration, Conversion", "Code, Deploy, Test", "Plan, Execute, Review"], answer: "Awareness, Consideration, Conversion" },
+                    { question: "What does SEO stand for?", options: ["Systematic E-commerce Optimization", "Search Engine Optimization", "Service Entry Output", "Site Evaluation Order"], answer: "Search Engine Optimization" },
+                    { question: "GA4 is the latest version of which analytics tool?", options: ["Adobe Analytics", "Facebook Insights", "Google Search Console", "Google Analytics"], answer: "Google Analytics" },
+                    { question: "What is the primary goal of email marketing campaigns?", options: ["To reduce website traffic", "To send random photos", "To nurture leads and drive conversions", "To replace social media"], answer: "To nurture leads and drive conversions" },
+                    { question: "Content marketing focuses on creating what type of content?", options: ["Aggressive sales pitches", "Valuable and relevant content", "Random noise", "Only video ads"], answer: "Valuable and relevant content" },
+                    { question: "Which social media platform is often best for B2B (Business to Business) networking?", options: ["Snapchat", "TikTok", "LinkedIn", "Pinterest"], answer: "LinkedIn" },
+                ]
+            },
+            {
+                title: 'AI & Machine Learning', category: 'Technology', lessons: 6, price: 699,
+                desc: 'Master deep learning, neural networks, computer vision, and implement models in TensorFlow.',
+                longDesc: 'Explore advanced concepts in Artificial Intelligence, covering deep learning, computer vision, and natural language processing. Implement models using TensorFlow and Keras.',
+                img: 'https://placehold.co/800x400/8b5cf6/ffffff?text=AI+%26+ML', instructorName: 'Rohan Verma',
+                tutorialVideos: [
+                    { title: '1. Introduction to AI and Deep Learning', youtubeId: '6M5VXKLf4D4' }, { title: '2. Understanding the Basics of Neural Networks', youtubeId: 'bfmFfD2RIcg' },
+                    { title: '3. Computer Vision: Convolutional Neural Networks (CNNs)', youtubeId: '2xqkSUhmmXU' }, { title: '4. Natural Language Processing (NLP) Fundamentals', youtubeId: 'X2vAabgKiuM' },
+                    { title: '5. Introduction to Reinforcement Learning', youtubeId: 'Z-T0iJEXiwM' }, { title: '6. Getting Started with TensorFlow and Keras', youtubeId: 'i8NETqtGHms' },
+                ],
+                quiz: [
+                    { question: "What is the primary function of a Convolutional Neural Network (CNN)?", options: ["Predicting stock prices", "Processing and analyzing image data", "Translating text", "Generating code"], answer: "Processing and analyzing image data" },
+                    { question: "What is the core component of Deep Learning?", options: ["Basic spreadsheets", "Simple linear regression", "Neural Networks with multiple layers", "Standard calculators"], answer: "Neural Networks with multiple layers" },
+                    { question: "What does NLP stand for?", options: ["New Language Programming", "Natural Linear Programming", "Natural Language Processing", "Node Logic Platform"], answer: "Natural Language Processing" },
+                    { question: "Which framework is most commonly used for defining and training neural networks in Python?", options: ["Pandas", "Scikit-learn", "Keras/TensorFlow", "Matplotlib"], answer: "Keras/TensorFlow" },
+                    { question: "What is Reinforcement Learning primarily concerned with?", options: ["Labeling data points", "Training an agent to make sequential decisions in an environment", "Data visualization", "Database optimization"], answer: "Training an agent to make sequential decisions in an environment" },
+                    { question: "Which type of learning involves providing the model with features and labels (inputs and correct outputs)?", options: ["Unsupervised Learning", "Reinforcement Learning", "Deep Learning", "Supervised Learning"], answer: "Supervised Learning" },
+                ]
+            },
+        ];
+        
+        const instructors = [
+            { name: 'Divya Sharma', title: 'Senior Frontend Architect', bio: 'Expert in React, Vue, and modern UI/UX principles. 10+ years in the industry.', img: 'https://placehold.co/100x100/1e40af/ffffff?text=DS' },
+            { name: 'Rohan Verma', title: 'Chief Data Scientist', bio: 'Specialist in Python, R, and building enterprise-level machine learning models.', img: 'https://placehold.co/100x100/10b981/ffffff?text=RV' },
+            { name: 'Aisha Malik', title: 'Lead UX Designer', bio: 'Designs user-centered products for major tech companies, focusing on accessibility and research.', img: 'https://placehold.co/100x100/f97316/ffffff?text=AM' },
+            { name: 'Vikram Singh', title: 'Business Strategy Consultant', bio: 'Expert in strategic planning, financial analysis, and scaling small to large organizations.', img: 'https://placehold.co/100x100/16a34a/ffffff?text=VS' },
+        ];
+        
+        const hiringPartners = [
+            { name: 'Google', logo: 'https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg' },
+            { name: 'Microsoft', logo: 'https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg' },
+            { name: 'Amazon', logo: 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg' },
+        ];
+        
+        const categoryColors = {
+            Technology: 'bg-blue-600', Design: 'bg-pink-600', Business: 'bg-green-600',
+        };
+
+
+        // --- 3. Helper Functions ---
+        const findCourse = (title) => courses.find(c => c.title === title);
+        const findInstructor = (name) => instructors.find(i => i.name === name);
+        
+        function calculateProgress(title, completedList) {
+            const course = findCourse(title);
+            if (!course) return 0;
+            const currentCompleted = completedList || appState.completedVideos[title] || [];
+            const completedCount = currentCompleted.length;
+            const totalCount = course.tutorialVideos.length;
+            if (totalCount === 0) return 0;
+            return Math.round((completedCount / totalCount) * 100);
+        }
+
+        const isCourseComplete = (title) => calculateProgress(title) === 100;
+        const hasPassedQuiz = (title) => (appState.quizScore[title] || 0) >= 75;
+        const isCertificateReady = (title) => isCourseComplete(title) && hasPassedQuiz(title);
+
+        // --- 4. State Management and Persistence ---
+
+        function setState(newState) {
+            appState = { ...appState, ...newState };
+            saveAllData();
+            renderApp();
+        }
+
+        // --- UPDATED --- Loads data separated by user
+        function loadAllData() {
+            appState.allUserData = JSON.parse(localStorage.getItem('allUserData') || '{}');
+            appState.userAccounts = JSON.parse(localStorage.getItem('userAccounts') || '{}');
+            const savedEmail = localStorage.getItem('mockUserEmail');
+            if (savedEmail && appState.userAccounts[savedEmail]) {
+                appState.mockUserEmail = savedEmail;
+                appState.isLoggedIn = true;
+                
+                // Load this specific user's data into the active state
+                const currentUserData = appState.allUserData[savedEmail] || {};
+                appState.enrollment = currentUserData.enrollment || {};
+                appState.completedVideos = currentUserData.completedVideos || {};
+                appState.quizScore = currentUserData.quizScore || {};
+            }
+        }
+
+        // --- UPDATED --- Saves data separated by user
+        function saveAllData() {
+            // Save user-specific data only if a user is logged in
+            if (appState.isLoggedIn && appState.mockUserEmail) {
+                const email = appState.mockUserEmail;
+                const currentUserData = appState.allUserData[email] || {};
+                currentUserData.enrollment = appState.enrollment;
+                currentUserData.completedVideos = appState.completedVideos;
+                currentUserData.quizScore = appState.quizScore;
+                appState.allUserData[email] = currentUserData;
+                
+                localStorage.setItem('allUserData', JSON.stringify(appState.allUserData));
+            }
+            
+            // Save general app data
+            localStorage.setItem('userAccounts', JSON.stringify(appState.userAccounts));
+            localStorage.setItem('mockUserEmail', appState.mockUserEmail);
+        }
+
+        // --- 5. Handlers ---
+        
+        window.setRoute = function(newRoute) {
+            setState({ route: newRoute, isQuizActive: false });
+        }
+
+        // --- UPDATED --- Loads the correct user's data on login/signup
+        window.handleAuthAction = function(email) {
+            if (!email || !email.includes('@')) { showStatusMessage("Please enter a valid email address.", 'error'); return; }
+
+            const currentUserData = appState.allUserData[email] || {};
+            setState({ 
+                mockUserEmail: email, 
+                isLoggedIn: true, 
+                authError: null, 
+                route: 'home',
+                // Load this user's specific data into the active state
+                enrollment: currentUserData.enrollment || {},
+                completedVideos: currentUserData.completedVideos || {},
+                quizScore: currentUserData.quizScore || {},
+            });
+        }
+
+        // --- UPDATED --- Clears all user-specific data on logout
+        window.handleLogout = function() {
+            setState({ 
+                isLoggedIn: false, 
+                mockUserEmail: '', 
+                authError: null, 
+                route: 'home',
+                // Reset all active user data to empty
+                enrollment: {},
+                completedVideos: {},
+                quizScore: {},
+            });
+            localStorage.removeItem('mockUserEmail');
+        }
+
+        window.handleCourseClick = function(title) {
+            const course = findCourse(title);
+            if (!course) return; // Safety check
+            setState({ 
+                selectedCourse: course, 
+                currentVideoId: course.tutorialVideos[0]?.youtubeId || null, 
+                route: 'courseDetail' 
+            });
+        }
+
+        window.enrollCourse = function(title) {
+            if (!appState.enrollment[title]) {
+                const newEnrollment = { ...appState.enrollment, [title]: { progress: 0 } };
+                const newCompletedVideos = { ...appState.completedVideos, [title]: [] };
+                setState({ enrollment: newEnrollment, completedVideos: newCompletedVideos });
+                showStatusMessage(`Successfully enrolled in ${title}!`, 'success');
+            }
+        }
+
+        window.markVideoAsComplete = function(title, videoId) {
+            const course = findCourse(title);
+            if (!course || !videoId) return;
+
+            const currentCompletedSet = new Set(appState.completedVideos[title] || []);
+            if (currentCompletedSet.has(videoId)) { showStatusMessage("Module already marked complete.", 'warning'); return; }
+            currentCompletedSet.add(videoId);
+            
+            const updatedCompletedList = Array.from(currentCompletedSet);
+            const newCompletedVideos = { ...appState.completedVideos, [title]: updatedCompletedList };
+            
+            const newProgress = calculateProgress(title, updatedCompletedList);
+            const newEnrollment = { ...appState.enrollment, [title]: { progress: newProgress } };
+            
+            setState({ completedVideos: newCompletedVideos, enrollment: newEnrollment });
+            showStatusMessage(`Module completed! Progress: ${newProgress}%`, 'success');
+        }
+
+        // Custom Status Message
+        function showStatusMessage(message, type = 'info') {
+            const statusEl = document.getElementById('status-message');
+            const baseClasses = "fixed top-20 right-4 p-4 rounded-lg shadow-xl z-50 transition-transform duration-300 transform";
+            let colorClasses = "";
+            
+            switch (type) {
+                case 'success': colorClasses = "bg-green-500 text-white"; break;
+                case 'error': colorClasses = "bg-red-500 text-white"; break;
+                case 'warning': colorClasses = "bg-yellow-500 text-gray-800"; break;
+                default: colorClasses = "bg-blue-500 text-white"; break;
+            }
+
+            statusEl.className = `${baseClasses} ${colorClasses}`;
+            statusEl.textContent = message;
+            statusEl.classList.remove('hidden');
+            setTimeout(() => statusEl.classList.add('hidden'), 3000);
+        }
+
+
+        // --- 6. Route Rendering Functions (No changes needed in this section) ---
+        
+        function renderAuthRoute() {
+            const isSigningUp = appState.isSigningUp;
+            const html = `
+                <div class="flex justify-center items-center py-10 min-h-[60vh]">
+                    <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-2xl">
+                        <h2 class="text-3xl font-bold text-center text-indigo-600 mb-6">${isSigningUp ? 'Create Your Account' : 'Sign In'}</h2>
+                        ${appState.authError ? `<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert"><span class="block sm:inline">${appState.authError}</span></div>` : ''}
+                        
+                        <form id="auth-form" class="space-y-4">
+                            <input type="email" id="auth-email" placeholder="Email Address" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" required />
+                            <input type="password" id="auth-password" placeholder="Password (min 6 chars)" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" required />
+                            ${isSigningUp ? `<input type="password" id="auth-confirm-password" placeholder="Confirm Password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" required />` : ''}
+                            <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-md">${isSigningUp ? 'Sign Up' : 'Sign In'}</button>
+                        </form>
+                        <p class="mt-4 text-center text-gray-600">${isSigningUp ? 'Already have an account?' : 'New here?'}
+                            <button id="toggle-auth-mode" class="text-indigo-600 font-medium ml-1 hover:text-indigo-800">${isSigningUp ? 'Sign In' : 'Create an Account'}</button>
+                        </p>
+                    </div>
+                </div>`;
+            document.getElementById('app-main-content').innerHTML = html;
+            document.getElementById('toggle-auth-mode').onclick = () => setState({ isSigningUp: !appState.isSigningUp, authError: null });
+            document.getElementById('auth-form').onsubmit = (e) => {
+                e.preventDefault();
+                const email = document.getElementById('auth-email').value;
+                const password = document.getElementById('auth-password').value;
+                if (appState.isSigningUp) {
+                    const confirmPassword = document.getElementById('auth-confirm-password').value;
+                    handleRegistration(email, password, confirmPassword);
+                } else {
+                    handleLogin(email, password);
+                }
+            };
+            function handleRegistration(email, password, confirmPassword) {
+                if (!email || !password || !confirmPassword || password !== confirmPassword || password.length < 6 || appState.userAccounts[email]) {
+                    const error = password !== confirmPassword ? "Passwords do not match." : appState.userAccounts[email] ? "An account with this email already exists." : password.length < 6 ? "Password must be at least 6 characters." : "All fields are required.";
+                    setState({ authError: error });
+                    return;
+                }
+                const newUserAccounts = { ...appState.userAccounts, [email]: password };
+                setState({ userAccounts: newUserAccounts }); // Update state before auth action
+                handleAuthAction(email); 
+                showStatusMessage("Registration successful! Welcome.", 'success');
+            }
+            function handleLogin(email, password) {
+                if (!email || !password) { setState({ authError: "Email and password are required." }); return; }
+                if (!appState.userAccounts[email] || appState.userAccounts[email] !== password) { setState({ authError: "Invalid email or password." }); return; }
+                handleAuthAction(email);
+                showStatusMessage("Login successful!", 'success');
+            }
+        }
+        
+        function renderDashboardRoute() {
+            if (!appState.isLoggedIn) return renderAuthRoute();
+            const enrolledCourses = Object.keys(appState.enrollment);
+            let html = ``;
+            if (enrolledCourses.length === 0) {
+                html = `<div class="text-center py-20 bg-white rounded-xl shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-16 h-16 text-indigo-400 mx-auto mb-4"><path d="M10 12l2 2 4-4"/><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"/></svg>
+                        <h2 class="text-3xl font-bold text-gray-800 mb-2">Your Dashboard is Empty</h2>
+                        <p class="text-gray-600 mb-6">Enroll in a course to start tracking your progress and access your learning history!</p>
+                        <button onclick="setRoute('courses')" class="bg-indigo-600 text-white py-2 px-6 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-md">Browse Courses</button>
+                    </div>`;
+            } else {
+                html = `<section>
+                        <h2 class="text-3xl font-semibold text-indigo-600 mb-8">My Learning Progress</h2>
+                        <div class="space-y-6">
+                            ${enrolledCourses.map(title => {
+                                const course = findCourse(title);
+                                const progress = appState.enrollment[title].progress;
+                                const score = appState.quizScore[title];
+                                const certificateReady = isCertificateReady(title);
+                                return `<div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-indigo-500 transition-shadow duration-300 hover:shadow-2xl">
+                                        <div class="flex justify-between items-center">
+                                            <h3 class="text-xl font-bold text-gray-800">${title}</h3>
+                                            <div class="text-right">
+                                                <span class="text-lg font-bold ${progress === 100 ? 'text-green-600' : 'text-indigo-600'}">${progress}% Complete</span>
+                                                ${progress === 100 ? `<p class="text-sm mt-1 font-semibold ${hasPassedQuiz(title) ? 'text-green-500' : 'text-red-500'}">${score ? `Quiz Score: ${score}%` : 'Quiz Pending'}</p>` : ''}
+                                            </div>
+                                        </div>
+                                        <div class="mt-4"><div class="w-full bg-gray-200 rounded-full h-2.5"><div class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: ${progress}%"></div></div></div>
+                                        <p class="mt-3 text-sm text-gray-500">${progress === 100 ? 'Congratulations! All modules viewed.' : `Keep going! You are ${100 - progress}% away from completion.`}</p>
+                                        <div class="mt-4 flex justify-between items-center">
+                                            <button onclick="handleCourseClick('${title}')" class="text-indigo-600 hover:text-indigo-800 font-medium text-sm">Continue Learning &rarr;</button>
+                                            ${certificateReady ? `<button onclick="setState({ selectedCourse: findCourse('${title}'), route: 'certificate' })" class="flex items-center text-green-600 hover:text-green-800 font-semibold text-sm transition duration-150"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-4 h-4 mr-1"><path d="M12 15s1.5-1 3-1 3 1 3 1v-3c0-1.7-.8-3-2-3c-1.3 0-2.8 1-4 1s-2.7-1-4-1c-1.2 0-2 1.3-2 3v3s1.5-1 3-1 3 1 3 1"/></svg>Get Certificate</button>` : ''}
+                                        </div>
+                                    </div>`;
+                            }).join('')}
+                        </div>
+                    </section>`;
+            }
+            document.getElementById('app-main-content').innerHTML = html;
+        }
+
+        function renderInstructorsRoute() {
+            const html = `<section>
+                    <h2 class="text-4xl font-bold text-center text-gray-800 mb-10">Meet Our Expert Instructors</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                        ${instructors.map((i) => {
+                            const coursesTaught = courses.filter(c => c.instructorName === i.name).map(c => c.title).join(', ');
+                            return `<div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-indigo-500 transition-shadow duration-300 hover:shadow-2xl">
+                                    <div class="flex items-start space-x-4">
+                                        <img src="${i.img}" alt="${i.name}" class="w-16 h-16 rounded-full object-cover border-4 border-gray-100" />
+                                        <div>
+                                            <h3 class="text-xl font-bold text-gray-800">${i.name}</h3>
+                                            <p class="text-indigo-600 font-medium">${i.title}</p>
+                                            <p class="mt-2 text-gray-600 text-sm">${i.bio}</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4"><span class="text-xs text-gray-500 font-semibold">Teaches: ${coursesTaught}</span></div>
+                                </div>`;
+                        }).join('')}
+                    </div>
+                </section>`;
+            document.getElementById('app-main-content').innerHTML = html;
+        }
+
+        function renderCertificateRoute() {
+            const courseTitle = appState.selectedCourse?.title;
+            const instructorName = appState.selectedCourse?.instructorName;
+            if (!appState.selectedCourse || !isCertificateReady(courseTitle)) {
+                return renderErrorState('Certificate Not Issued', 'Please complete all modules and pass the final assessment (75%) to generate your certificate.', 'Back to Courses', () => setRoute('courses'));
+            }
+            appState.displayName = appState.isLoggedIn ? appState.mockUserEmail : 'Student Name';
+            const html = `<section class="flex flex-col items-center">
+                    <button id="back-to-detail" class="flex items-center text-indigo-600 hover:text-indigo-800 mb-6"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-4 h-4 mr-1"><polyline points="15 18 9 12 15 6"/></svg>Back to Course Details</button>
+                    <div class="w-full max-w-4xl bg-white p-10 rounded-xl shadow-2xl border-8 border-indigo-200">
+                        <div class="border-4 border-indigo-500 p-8 text-center bg-indigo-50 relative">
+                            <div class="absolute top-0 left-0 right-0 h-10 bg-indigo-600 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-6 h-6 text-yellow-300 mr-2"><path d="M12 15s1.5-1 3-1 3 1 3 1v-3c0-1.7-.8-3-2-3c-1.3 0-2.8 1-4 1s-2.7-1-4-1c-1.2 0-2 1.3-2 3v3s1.5-1 3-1 3 1 3 1"/></svg>
+                                <span class="text-xl font-serif text-white tracking-widest">CERTIFICATE OF COMPLETION</span>
+                            </div>
+                            <div class="pt-10">
+                                <h1 class="text-5xl font-serif text-indigo-700 mt-4">Achievement Award</h1>
+                                <p class="text-xl text-gray-700 mt-4">This proudly certifies that</p>
+                                <input type="text" id="certificate-display-name" class="text-4xl font-bold text-indigo-800 my-4 px-4 py-1 border-b-2 border-indigo-500 text-center w-3/4 mx-auto focus:outline-none focus:border-indigo-700" value="${appState.displayName}" placeholder="${appState.isLoggedIn ? appState.mockUserEmail : 'Type your name here'}"/>
+                                <p class="text-xl text-gray-700 mt-4">has successfully completed the online course entitled</p>
+                                <h2 class="text-3xl font-extrabold text-gray-900 mt-3 mb-8 border-b border-gray-300 pb-2">${courseTitle}</h2>
+                                <div class="flex justify-around items-end mt-12">
+                                    <div><p class="border-t border-gray-500 pt-2 text-sm text-gray-600">Instructor: ${instructorName}</p></div>
+                                    <div><p class="border-t border-gray-500 pt-2 text-sm text-gray-600">Date Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>`;
+            document.getElementById('app-main-content').innerHTML = html;
+            document.getElementById('back-to-detail').onclick = () => setRoute('courseDetail');
+            document.getElementById('certificate-display-name').oninput = (e) => { appState.displayName = e.target.value; };
+        }
+
+        function renderCourseDetailRoute() {
+            const course = appState.selectedCourse;
+            if (!course) return renderErrorState('Course Error', 'No course selected.', 'Back to Courses', () => setRoute('courses'));
+            const isEnrolled = !!appState.enrollment[course.title];
+            const instructor = findInstructor(course.instructorName);
+            const progress = calculateProgress(course.title);
+            const currentVideo = course.tutorialVideos.find(v => v.youtubeId === appState.currentVideoId) || course.tutorialVideos[0];
+            const completedCount = appState.completedVideos[course.title]?.length || 0;
+            const isReadyForQuiz = isCourseComplete(course.title);
+            const hasPassed = hasPassedQuiz(course.title);
+            const isCompletedModule = appState.completedVideos[course.title]?.includes(appState.currentVideoId);
+            const html = `<section>
+                    <button onclick="setRoute('courses')" class="flex items-center text-indigo-600 hover:text-indigo-800 mb-6"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-4 h-4 mr-1"><polyline points="15 18 9 12 15 6"/></svg>Back to All Courses</button>
+                    <div class="bg-white p-6 rounded-xl shadow-2xl">
+                        <div class="flex flex-col md:flex-row gap-6">
+                            <div class="md:w-1/3 space-y-4">
+                                <h1 class="text-3xl font-extrabold text-gray-900">${course.title}</h1>
+                                <span class="px-3 py-1 text-white text-sm font-semibold rounded-full ${categoryColors[course.category]}">${course.category}</span>
+                                <p class="text-gray-600 mt-2">${course.longDesc}</p>
+                                <div class="space-y-2 text-sm text-gray-700 border-t pt-4">
+                                    <p><strong>Price:</strong> $${course.price}</p><p><strong>Total Modules:</strong> ${course.lessons}</p><p><strong>Instructor:</strong> ${course.instructorName}</p>
+                                </div>
+                                <div class="mt-6 border-t pt-4">
+                                    ${appState.isLoggedIn ? (isEnrolled ? `
+                                        <p class="text-lg font-semibold text-gray-800 mb-2">Your Progress: <span class="${progress === 100 ? 'text-green-600' : 'text-indigo-600'}">${progress}%</span></p>
+                                        <div class="w-full bg-gray-200 rounded-full h-3"><div class="bg-indigo-600 h-3 rounded-full transition-all duration-500" style="width: ${progress}%"></div></div>
+                                        ${progress < 100 ? `<p class="text-sm text-gray-500 mt-2">${completedCount} of ${course.lessons} modules completed.</p>` : ''}
+                                        ${isReadyForQuiz && hasPassed ? `<button onclick="setRoute('certificate')" class="w-full mt-4 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition duration-150 shadow-lg flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-5 h-5 mr-2"><path d="M12 15s1.5-1 3-1 3 1 3 1v-3c0-1.7-.8-3-2-3c-1.3 0-2.8 1-4 1s-2.7-1-4-1c-1.2 0-2 1.3-2 3v3s1.5-1 3-1 3 1 3 1"/></svg>View Certificate</button>`
+                                        : isReadyForQuiz ? `<button id="take-quiz-btn" class="w-full mt-4 bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition duration-150 shadow-lg">${appState.quizScore[course.title] ? `Retake Final Assessment (${appState.quizScore[course.title]}%)` : 'Take Final Assessment'}</button>`: ''}
+                                    ` : `<button onclick="enrollCourse('${course.title}')" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-lg">Enroll Now to Start Tracking ($${course.price})</button>`
+                                    ) : `<button onclick="setRoute('auth')" class="w-full bg-yellow-500 text-gray-900 py-3 rounded-lg font-semibold hover:bg-yellow-600 transition duration-150 shadow-lg">Login to Enroll and Save Progress</button>`}
+                                </div>
+                            </div>
+                            <div class="md:w-2/3 space-y-6">
+                                <div class="video-container bg-gray-900 rounded-lg overflow-hidden shadow-xl">
+                                    ${appState.currentVideoId ? `<iframe title="${currentVideo.title}" src="https://www.youtube-nocookie.com/embed/${appState.currentVideoId}?rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : `<div class="flex items-center justify-center h-full text-white text-xl">Select a video to start the course!</div>`}
+                                </div>
+                                ${isEnrolled ? `
+                                    <div class="flex flex-col sm:flex-row justify-between items-center bg-gray-50 p-4 rounded-lg border">
+                                        <h3 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">${currentVideo ? currentVideo.title : 'Course Introduction'}</h3>
+                                        ${isCourseComplete(course.title) && hasPassed ? `<button onclick="setRoute('certificate')" class="bg-green-600 text-white py-2 px-6 rounded-lg font-semibold hover:bg-green-700 transition duration-150 shadow-md flex items-center"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-4 h-4 mr-2"><path d="M12 15s1.5-1 3-1 3 1 3 1v-3c0-1.7-.8-3-2-3c-1.3 0-2.8 1-4 1s-2.7-1-4-1c-1.2 0-2 1.3-2 3v3s1.5-1 3-1 3 1 3 1"/></svg>View Certificate</button>`
+                                        : isReadyForQuiz ? `<button id="take-quiz-btn-2" class="bg-purple-600 text-white py-2 px-6 rounded-lg font-semibold hover:bg-purple-700 transition duration-150 shadow-md flex items-center"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-4 h-4 mr-2"><path d="M10 12l2 2 4-4"/><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"/></svg>Take Final Assessment</button>`
+                                        : `<button id="mark-complete-btn" class="py-2 px-6 rounded-lg font-semibold transition duration-150 shadow-md flex items-center ${isCompletedModule ? 'bg-gray-400 text-gray-700 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">${isCompletedModule ? `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-4 h-4 mr-2"><polyline points="20 6 9 17 4 12"/></svg>Module Completed` : 'Mark Module as Complete'}</button>`}
+                                    </div>` : ''}
+                                <div class="mt-6">
+                                    <h3 class="text-2xl font-bold text-gray-800 mb-4">Curriculum (${course.lessons} Modules)</h3>
+                                    <div class="space-y-2">
+                                        ${course.tutorialVideos.map((video, idx) => {
+                                            const isCompleted = appState.completedVideos[course.title]?.includes(video.youtubeId);
+                                            const isCurrent = appState.currentVideoId === video.youtubeId;
+                                            return `<button onclick="setCurrentVideoIdAndRender('${video.youtubeId}')" class="w-full text-left p-4 rounded-lg border transition-colors duration-150 ${isCurrent ? 'bg-indigo-100 border-indigo-500' : 'bg-white hover:bg-gray-50'} ${isCompleted ? 'border-green-400' : ''}">
+                                                    <div class="flex items-center justify-between">
+                                                        <span class="font-medium ${isCurrent ? 'text-indigo-700' : 'text-gray-700'}">${video.title}</span>
+                                                        ${isCompleted ? `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-5 h-5 text-green-500"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+                                                    </div>
+                                                    <p class="text-xs text-gray-500 mt-1">${isEnrolled ? `Lesson ${idx + 1}` : 'Enroll to unlock content'}</p>
+                                                </button>`;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                                <div class="p-4 bg-indigo-50 rounded-lg border border-indigo-200">
+                                    <h4 class="text-lg font-bold text-gray-800 mb-3">Your Instructor: ${instructor.name}</h4>
+                                    <div class="flex items-start space-x-4">
+                                        <img src="${instructor.img}" alt="${instructor.name}" class="w-16 h-16 rounded-full object-cover border-2 border-indigo-300" />
+                                        <div><p class="text-sm font-medium text-indigo-700">${instructor.title}</p><p class="text-xs text-gray-600 mt-1">${instructor.bio}</p></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>`;
+            document.getElementById('app-main-content').innerHTML = html;
+            const quizBtn1 = document.getElementById('take-quiz-btn');
+            const quizBtn2 = document.getElementById('take-quiz-btn-2');
+            const markBtn = document.getElementById('mark-complete-btn');
+            if (quizBtn1) quizBtn1.onclick = () => renderQuizModal(course);
+            if (quizBtn2) quizBtn2.onclick = () => renderQuizModal(course);
+            if (markBtn) markBtn.onclick = () => markVideoAsComplete(course.title, appState.currentVideoId);
+        }
+
+        window.setCurrentVideoIdAndRender = function(videoId) {
+            setState({ currentVideoId: videoId });
+        }
+
+        function renderQuizModal(course) {
+            let currentQuestionIndex = 0;
+            let attemptedAnswers = {};
+            let selectedAnswer = null; 
+            let isReviewing = false;
+            const questions = course.quiz;
+            const totalQuestions = questions.length;
+            const modalContainer = document.createElement('div');
+            modalContainer.id = 'quiz-modal';
+            modalContainer.className = 'fixed inset-0 bg-gray-900 bg-opacity-70 z-50 flex items-center justify-center p-4';
+            document.body.appendChild(modalContainer);
+            function closeModal() { document.body.removeChild(modalContainer); }
+            function calculateResult() {
+                let correctCount = 0;
+                questions.forEach((q, index) => { if (attemptedAnswers[index] === q.answer) { correctCount++; }});
+                const percentage = Math.round((correctCount / questions.length) * 100);
+                return { correctCount, percentage };
+            }
+            function renderReviewScreen() {
+                const { percentage } = calculateResult();
+                modalContainer.innerHTML = `<div class="bg-white p-8 rounded-xl shadow-2xl max-w-lg w-full text-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-16 h-16 text-red-500 mx-auto mb-4"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+                        <h3 class="text-3xl font-bold text-red-600 mb-2">Assessment Failed</h3>
+                        <p class="text-xl text-gray-800 mb-4">Your Score: ${percentage}%</p>
+                        <p class="text-gray-600 mb-6">You need to score 75% (5/6 correct) to earn the certificate. Review the material and try again!</p>
+                        <button id="try-again-btn" class="bg-indigo-600 text-white py-2 px-6 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-md">Try Again</button>
+                        <button id="back-to-course-btn" class="ml-4 text-indigo-600 hover:text-indigo-800 py-2 px-6 font-semibold">Back to Course</button>
+                    </div>`;
+                document.getElementById('try-again-btn').onclick = handleTryAgain;
+                document.getElementById('back-to-course-btn').onclick = () => { closeModal(); setRoute('courseDetail'); };
+            }
+            function renderQuizQuestion() {
+                if (isReviewing) return renderReviewScreen();
+                const currentQuestion = questions[currentQuestionIndex];
+                let isSelected = attemptedAnswers[currentQuestionIndex] || selectedAnswer; 
+                modalContainer.innerHTML = `<div class="bg-white p-8 rounded-xl shadow-2xl max-w-2xl w-full">
+                        <div class="flex justify-between items-center border-b pb-4 mb-6">
+                            <h3 class="text-2xl font-bold text-indigo-600">Final Assessment: ${course.title}</h3>
+                            <span class="text-indigo-500 font-semibold">Question ${currentQuestionIndex + 1} of ${totalQuestions}</span>
+                        </div>
+                        <p class="text-xl font-medium text-gray-800 mb-6">${currentQuestion.question}</p>
+                        <div id="options-container" class="space-y-4">
+                            ${currentQuestion.options.map((option) => `<button data-answer="${option}" class="w-full text-left p-4 rounded-lg border transition-colors duration-150 shadow-sm
+                                    ${isSelected === option ? 'bg-indigo-500 text-white border-indigo-700 font-semibold' : 'bg-gray-50 hover:bg-indigo-50 border-gray-200 text-gray-700'}">${option}</button>`).join('')}
+                        </div>
+                        <div class="mt-8 flex justify-end">
+                            <button id="next-question-btn" class="py-2 px-6 rounded-lg font-semibold transition duration-150 shadow-md
+                                ${isSelected === null ? 'bg-gray-400 text-gray-700 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">
+                                ${currentQuestionIndex < totalQuestions - 1 ? 'Next Question' : 'Submit Final Score'}
+                            </button>
+                        </div>
+                    </div>`;
+                document.querySelectorAll('#options-container button').forEach(button => {
+                    button.onclick = (e) => { selectedAnswer = e.target.closest('button').dataset.answer; renderQuizQuestion(); };
+                });
+                document.getElementById('next-question-btn').onclick = handleNextQuestion;
+                if (isSelected === null) document.getElementById('next-question-btn').disabled = true;
+            }
+            function handleNextQuestion() {
+                if (selectedAnswer === null) return;
+                attemptedAnswers[currentQuestionIndex] = selectedAnswer;
+                selectedAnswer = null;
+                if (currentQuestionIndex < totalQuestions - 1) {
+                    currentQuestionIndex++;
+                    renderQuizQuestion();
+                } else {
+                    const { percentage } = calculateResult();
+                    const newQuizScore = { ...appState.quizScore, [course.title]: percentage };
+                    setState({ quizScore: newQuizScore });
+                    if (percentage >= 75) {
+                        showStatusMessage(`Congratulations! You passed with ${percentage}%. Certificate is ready!`, 'success');
+                        closeModal();
+                        setRoute('certificate');
+                    } else {
+                        showStatusMessage(`You scored ${percentage}%. You need 75% to pass. Please review the course!`, 'error');
+                        isReviewing = true;
+                        renderReviewScreen();
+                    }
+                }
+            }
+            function handleTryAgain() {
+                attemptedAnswers = {};
+                currentQuestionIndex = 0;
+                isReviewing = false;
+                renderQuizQuestion();
+            }
+            renderQuizQuestion();
+        }
+        
+        function renderHomeRoute() {
+            document.getElementById('app-main-content').innerHTML = `<section>
+                    <div class="bg-indigo-600 text-white rounded-xl p-10 mb-16 shadow-2xl flex flex-col md:flex-row items-center justify-between">
+                        <div>
+                            <h2 class="text-5xl font-extrabold mb-3">Learn Today, Lead Tomorrow.</h2>
+                            <p class="text-xl opacity-80 max-w-lg mb-6">Access expert-led courses in Tech, Design, and Business. Start building your career portfolio now.</p>
+                            <button onclick="setRoute('courses')" class="bg-yellow-400 text-indigo-900 py-3 px-8 rounded-lg font-bold text-lg hover:bg-yellow-300 transition duration-150 shadow-xl transform hover:scale-[1.02]">Explore All Courses &rarr;</button>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-32 h-32 text-indigo-400 hidden md:block"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><path d="M17 6h6v6"/></svg>
+                    </div>
+                    <div class="mt-16 py-8 border-t border-b border-gray-200">
+                        <h3 class="text-xl font-semibold text-center text-gray-500 mb-8 uppercase tracking-widest">Trusted by students at leading companies</h3>
+                        <div class="grid grid-cols-3 gap-8 items-center justify-center max-w-4xl mx-auto">
+                            ${hiringPartners.map((partner) => `<div class="flex flex-col items-center space-y-2 opacity-70 hover:opacity-100 transition duration-300">
+                                    <img src="${partner.logo}" alt="${partner.name}" class="h-10 sm:h-12 object-contain filter grayscale" onerror="this.onerror=null;this.src='https://placehold.co/48x48/CCCCCC/FFFFFF?text=${partner.name.substring(0,1)}'"/>
+                                    <p class="text-gray-700 font-medium text-sm hidden sm:block">${partner.name}</p>
+                                </div>`).join('')}
+                        </div>
+                    </div>
+                    <div class="mt-16">
+                        <h3 class="text-3xl font-semibold text-center text-gray-800 mb-10">Why Choose Our Portal?</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                            <div class="bg-white p-6 shadow-xl rounded-xl text-center border-t-4 border-blue-500"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-10 h-10 text-blue-600 mx-auto mb-3"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg><h4 class="font-bold text-lg mb-2 text-gray-800">Career-Focused Curriculum</h4><p class="text-gray-600 text-sm">Courses designed by industry experts to teach job-ready skills and build a professional portfolio.</p></div>
+                            <div class="bg-white p-6 shadow-xl rounded-xl text-center border-t-4 border-yellow-500"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-10 h-10 text-yellow-600 mx-auto mb-3"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><h4 class="font-bold text-lg mb-2 text-gray-800">Expert Instructors</h4><p class="text-gray-600 text-sm">Learn directly from senior professionals with real-world experience and mentorship support.</p></div>
+                            <div class="bg-white p-6 shadow-xl rounded-xl text-center border-t-4 border-pink-500"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-10 h-10 text-pink-600 mx-auto mb-3"><polyline points="20 6 9 17 4 12"/></svg><h4 class="font-bold text-lg mb-2 text-gray-800">Verified Certificates</h4><p class="text-gray-600 text-sm">Earn verifiable certificates upon completion to showcase your mastery to potential employers.</p></div>
+                        </div>
+                    </div>
+                    <div class="mt-20">
+                        <h3 class="text-3xl font-semibold text-center text-gray-800 mb-10">What Our Students Say</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-indigo-500"><p class="text-gray-700 italic">"The Data Science course was incredibly practical. I immediately applied the Python and Pandas lessons to my job. The mentor support was invaluable!"</p><div class="flex items-center mt-4"><div class="w-10 h-10 bg-indigo-200 rounded-full flex items-center justify-center mr-3 font-bold text-indigo-700">A</div><div><p class="font-semibold text-gray-800">Anjali Singh</p><p class="text-sm text-gray-500">Web Development Graduate</p></div></div></div>
+                            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-indigo-500"><p class="text-gray-700 italic">"I finally understood UI/UX design concepts thanks to the clear Figma tutorials. The progress tracking motivated me to finish every single module."</p><div class="flex items-center mt-4"><div class="w-10 h-10 bg-indigo-200 rounded-full flex items-center justify-center mr-3 font-bold text-indigo-700">S</div><div><p class="font-semibold text-gray-800">Sameer Khan</p><p class="text-sm text-gray-500">Data Science Enthusiast</p></div></div></div>
+                        </div>
+                    </div>
+                    <div class="mt-16 bg-indigo-50 p-8 rounded-xl text-center shadow-inner">
+                        <h3 class="text-3xl font-semibold text-gray-800 mb-4">Ready to Start Your Journey?</h3>
+                        <p class="text-gray-700 max-w-3xl mx-auto mb-6">Join thousands of learners who are upgrading their skills and achieving their career goals with our flexible, expert-led courses.</p>
+                        <button onclick="setRoute('courses')" class="bg-indigo-600 text-white py-3 px-8 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-md">View All Courses</button>
+                    </div>
+                </section>`;
+        }
+
+        function renderCoursesRoute() {
+            document.getElementById('app-main-content').innerHTML = `<section>
+                    <h2 class="text-3xl font-semibold text-indigo-600 mb-8">Browse Our Courses</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+                        ${courses.map((c) => `<div onclick="handleCourseClick('${c.title}')" class="bg-white shadow-xl rounded-xl overflow-hidden cursor-pointer transform transition-transform hover:scale-[1.02] hover:shadow-2xl">
+                                <div class="relative">
+                                    <img src="${c.img}" alt="${c.title}" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/800x400/94a3b8/FFFFFF?text=Course'" />
+                                    <span class="absolute top-3 left-3 px-4 py-1 text-white text-xs font-bold rounded-full ${categoryColors[c.category]} shadow-lg">${c.category}</span>
+                                </div>
+                                <div class="p-6">
+                                    <h3 class="text-xl font-bold text-gray-800">${c.title}</h3>
+                                    <p class="text-gray-600 text-sm mt-2">${c.desc}</p>
+                                    <div class="mt-4 flex justify-between items-center text-sm">
+                                        <p class="font-semibold text-indigo-600">$${c.price}</p>
+                                        <p class="text-gray-500">${c.lessons} Modules</p>
+                                    </div>
+                                </div>
+                            </div>`).join('')}
+                    </div>
+                </section>`;
+        }
+
+        function renderErrorState(title, message, buttonText, buttonAction) {
+            const html = `<div class="text-center py-20">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-16 h-16 text-red-500 mx-auto mb-4"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">${title}</h2>
+                    <p class="text-gray-600 mb-6">${message}</p>
+                    <button id="error-btn" class="bg-indigo-600 text-white py-2 px-6 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-md">${buttonText}</button>
+                </div>`;
+            document.getElementById('app-main-content').innerHTML = html;
+            document.getElementById('error-btn').onclick = buttonAction;
+        }
+
+        function renderApp() {
+            const dashboardLinkEl = document.getElementById('dashboard-nav-link');
+            const authButtonsEl = document.getElementById('auth-buttons');
+            if (appState.isLoggedIn) {
+                dashboardLinkEl.innerHTML = `<button onclick="setRoute('dashboard')" class="flex items-center text-gray-700 hover:text-indigo-600 transition duration-150"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-5 h-5 mr-1"><path d="M3 3v18h18"/><path d="M18 17V9a4 4 0 0 0-4-4H6"/></svg>Dashboard</button>`;
+                authButtonsEl.innerHTML = `<div class="flex items-center space-x-3 ml-4 p-2 bg-indigo-50 rounded-full">
+                        <span class="text-indigo-600 text-sm font-medium hidden sm:block">${appState.mockUserEmail}</span>
+                        <button onclick="handleLogout()" class="flex items-center bg-indigo-600 text-white py-1 px-3 rounded-full text-sm hover:bg-indigo-700 transition duration-150"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-4 h-4 mr-1"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Logout</button>
+                    </div>`;
+            } else {
+                dashboardLinkEl.innerHTML = '';
+                authButtonsEl.innerHTML = `<button onclick="setRoute('auth')" class="flex items-center bg-green-500 text-white py-2 px-4 rounded-lg text-sm font-semibold hover:bg-green-600 transition duration-150 shadow-md"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="w-4 h-4 mr-1"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>Sign In / Register</button>`;
+            }
+            switch (appState.route) {
+                case 'home': renderHomeRoute(); break;
+                case 'courses': renderCoursesRoute(); break;
+                case 'instructors': renderInstructorsRoute(); break;
+                case 'dashboard': renderDashboardRoute(); break;
+                case 'auth': renderAuthRoute(); break;
+                case 'certificate': renderCertificateRoute(); break;
+                case 'courseDetail': renderCourseDetailRoute(); break;
+                default: renderErrorState('404', 'Page Not Found', 'Go Home', () => setRoute('home'));
+            }
+        }
+
+        // Initialize the app
+        window.onload = () => {
+            loadAllData();
+            renderApp();
+        };
+    </script>
+</body>
+</html>
